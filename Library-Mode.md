@@ -92,6 +92,61 @@ export function usePosts() {
 
 ---
 
+## Angular example
+
+```typescript
+// data.service.ts
+import { Injectable, OnDestroy } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import { DataService } from './lib';
+
+@Injectable({ providedIn: 'root' })
+export class AppDataService implements OnDestroy {
+  private ds = new DataService({ storage: 'indexeddb' });
+
+  readonly users$ = new BehaviorSubject<any[]>([]);
+
+  constructor() {
+    this.ds.registerDefinition({
+      key: 'users',
+      url: 'https://jsonplaceholder.typicode.com/users',
+      type: 'rest',
+      cacheTTL: 60_000,
+    });
+
+    this.ds.get('users', {
+      id: 'AppDataService',
+      onUpdate: (data) => this.users$.next(data as any[]),
+    });
+  }
+
+  ngOnDestroy() {
+    this.ds.unsubscribe('users', 'AppDataService');
+    this.ds.destroy();
+  }
+}
+```
+
+```typescript
+// user-list.component.ts
+import { Component } from '@angular/core';
+import { AppDataService } from './data.service';
+
+@Component({
+  selector: 'app-user-list',
+  template: `
+    <ul>
+      <li *ngFor="let user of appData.users$ | async">{{ user.name }}</li>
+    </ul>
+  `,
+})
+export class UserListComponent {
+  constructor(public appData: AppDataService) {}
+}
+```
+
+---
+
 ## Vanilla JS example
 
 ```typescript
