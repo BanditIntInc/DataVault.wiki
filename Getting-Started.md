@@ -5,11 +5,10 @@
 - Node.js 18+
 - npm 9+
 
-## Install dependencies
+## Install
 
 ```bash
-cd DataService
-npm install
+npm install @banditintinc/datavault
 ```
 
 ## Library mode (quickest path)
@@ -19,7 +18,7 @@ Import `DataService` directly into your app.
 ### 1. Create a service instance
 
 ```typescript
-import { DataService } from './lib';
+import { DataService } from '@banditintinc/datavault';
 
 const ds = new DataService({ storage: 'auto' });
 ```

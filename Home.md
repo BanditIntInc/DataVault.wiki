@@ -38,7 +38,7 @@ The core logic is identical in both modes. Only the transport layer differs.
 ## At a glance
 
 ```typescript
-import { DataService } from '@dataservice/core';
+import { DataService } from '@banditintinc/datavault';
 
 const ds = new DataService({ storage: 'indexeddb' });
 
