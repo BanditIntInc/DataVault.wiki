@@ -179,7 +179,7 @@ Unit tests for `DataVault` using the `minio` transport type. The `minio` client 
 | Applies transform after fetch | Transform fn receives mapped data |
 | Uses per-definition minioConfig | Override respected at DataVault level |
 | Throws for missing bucket | Validation propagated from adapter |
-| Throws when no MinIO config anywhere | Clear error at DataVault level |
+| Throws when no minioAdapter registered | Clear error directing to subpath import |
 | Propagates MinIO client errors | `NoSuchKey` and similar errors bubble up |
 
 ---

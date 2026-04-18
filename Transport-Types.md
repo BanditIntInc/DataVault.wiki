@@ -138,7 +138,10 @@ sequenceDiagram
 Fetches an object directly from a MinIO (or S3-compatible) bucket. Ideal for configuration files, datasets, or any JSON stored in object storage.
 
 ```typescript
-// Connection config lives on the DataVault instance
+import { DataVault } from '@banditintinc/datavault';
+import { MinioAdapter } from '@banditintinc/datavault/minio';
+
+// Connection config and adapter live on the DataVault instance
 const ds = new DataVault({
   storage: 'memory',
   minio: {
@@ -147,7 +150,8 @@ const ds = new DataVault({
     useSSL: true,
     accessKey: 'minioadmin',
     secretKey: 'minioadmin',
-  }
+  },
+  minioAdapter: new MinioAdapter(),
 });
 
 // Definitions stay clean — no credentials here
@@ -184,7 +188,7 @@ Connection credentials can be set globally on the `DataVault` instance (recommen
 
 ```typescript
 // Global config — used by all minio definitions
-const ds = new DataVault({ storage: 'memory', minio: globalConfig });
+const ds = new DataVault({ storage: 'memory', minio: globalConfig, minioAdapter: new MinioAdapter() });
 
 // Per-definition override — useful when hitting multiple MinIO instances
 ds.registerDefinition({

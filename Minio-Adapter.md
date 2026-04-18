@@ -2,15 +2,17 @@
 
 DataVault's MinIO adapter lets you fetch objects directly from a MinIO (or any S3-compatible) bucket and serve them through the same cache-and-observer pipeline as any other data source.
 
+The adapter ships as a **separate subpath entry** (`@banditintinc/datavault/minio`) to keep the main bundle browser-safe. Import it only in Node.js contexts — it depends on the `minio` SDK which uses Node.js built-ins unavailable in browsers.
+
 ---
 
 ## Install
 
-The `minio` SDK is included as a dependency — no extra install needed.
-
 ```bash
 npm install @banditintinc/datavault
 ```
+
+No extra packages needed — the `minio` SDK is included as a dependency.
 
 ---
 
@@ -18,6 +20,7 @@ npm install @banditintinc/datavault
 
 ```typescript
 import { DataVault } from '@banditintinc/datavault';
+import { MinioAdapter } from '@banditintinc/datavault/minio';
 
 const ds = new DataVault({
   storage: 'memory',
@@ -27,7 +30,8 @@ const ds = new DataVault({
     useSSL: true,
     accessKey: 'minioadmin',
     secretKey: 'minioadmin',
-  }
+  },
+  minioAdapter: new MinioAdapter(),
 });
 
 ds.registerDefinition({
@@ -43,12 +47,30 @@ const profiles = await ds.get('userProfiles');
 
 ---
 
-## Connection config — `IMinioConfig`
+## Why a separate import?
 
-Connection credentials are set once on the `DataVault` instance via `DataVaultOptions.minio`. Every `type: 'minio'` definition then inherits that config automatically.
+The `minio` SDK relies on Node.js built-ins (`util.promisify`, streams, etc.) that do not exist in browser environments. If `MinioAdapter` were included in the main bundle, any frontend project importing `@banditintinc/datavault` would break at runtime.
+
+By importing `MinioAdapter` from the `/minio` subpath only in server-side or Node.js code, browser projects remain completely unaffected.
 
 ```typescript
-import { DataVault, IMinioConfig } from '@banditintinc/datavault';
+// ✅ Browser project — import as normal, no MinioAdapter needed
+import { DataVault } from '@banditintinc/datavault';
+
+// ✅ Node.js / server project — explicit subpath import
+import { DataVault } from '@banditintinc/datavault';
+import { MinioAdapter } from '@banditintinc/datavault/minio';
+```
+
+---
+
+## Connection config — `IMinioConfig`
+
+Connection credentials are set once on the `DataVault` instance via `DataVaultOptions.minio`. Every `type: 'minio'` definition inherits that config automatically.
+
+```typescript
+import { DataVault } from '@banditintinc/datavault';
+import { MinioAdapter, IMinioConfig } from '@banditintinc/datavault/minio';
 
 const minioConfig: IMinioConfig = {
   endPoint: 'play.min.io',
@@ -59,7 +81,11 @@ const minioConfig: IMinioConfig = {
   region: 'us-east-1',  // optional
 };
 
-const ds = new DataVault({ storage: 'indexeddb', minio: minioConfig });
+const ds = new DataVault({
+  storage: 'indexeddb',
+  minio: minioConfig,
+  minioAdapter: new MinioAdapter(),
+});
 ```
 
 | Field | Type | Required | Default | Description |
@@ -103,8 +129,8 @@ ds.registerDefinition({
   cacheTTL: 60_000,   // re-fetch from bucket after 1 minute
 });
 
-await ds.get('config');   // fetches from bucket, caches result
-await ds.get('config');   // returns cache — no bucket call
+await ds.get('config');      // fetches from bucket, caches result
+await ds.get('config');      // returns cache — no bucket call
 await ds.refresh('config');  // clears cache, re-fetches immediately
 ```
 
@@ -166,10 +192,17 @@ See [[Data-Mapping]] for full mapping syntax.
 
 ## Per-definition config override
 
-If your app connects to multiple MinIO instances, you can override the global config on a per-definition basis. The per-definition `minioConfig` always takes precedence.
+If your app connects to multiple MinIO instances, override the global config on a per-definition basis. The per-definition `minioConfig` always takes precedence over `DataVaultOptions.minio`.
 
 ```typescript
-const ds = new DataVault({ storage: 'memory', minio: primaryConfig });
+import { DataVault } from '@banditintinc/datavault';
+import { MinioAdapter } from '@banditintinc/datavault/minio';
+
+const ds = new DataVault({
+  storage: 'memory',
+  minio: primaryConfig,
+  minioAdapter: new MinioAdapter(),
+});
 
 // This definition hits a different MinIO instance
 ds.registerDefinition({
@@ -217,8 +250,9 @@ const message = await ds.get('motd');  // returns a plain string
 
 | Scenario | Behaviour |
 |---|---|
-| No `minio` config on DataVault and no `minioConfig` on definition | Throws: `MinIO config required for key "..."` |
+| `minioAdapter` not passed to `DataVaultOptions` | Throws: `MinIO adapter not registered. Import MinioAdapter from '@banditintinc/datavault/minio'...` |
 | `bucket` or `objectKey` missing from definition | Throws: `requires "bucket" and "objectKey"` |
+| No `minio` config and no per-definition `minioConfig` | Throws: `MinIO config required for key "..."` |
 | Object not found in bucket | MinIO SDK error propagates (e.g. `NoSuchKey`) |
 | Network / auth failure | MinIO SDK error propagates |
 
